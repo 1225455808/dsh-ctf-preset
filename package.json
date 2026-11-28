@@ -1,7 +1,7 @@
 {
   "name": "@local/dsh-ctf-preset",
-  "version": "1.1.0",
-  "description": "CTF 解题模式（Web）—— 只打 Web 的 DeepSeek Harness Agent 预设：先侦察后打点、事实必须带证据、同攻击类三次无进展必须换类",
+  "version": "1.1.1",
+  "description": "CTF 解题模式（Web）—— 只打 Web 的 DeepSeek Harness Agent 预设：接题分诊 → 侦察建面 → 带证据打点",
   "private": true,
   "license": "MIT",
   "type": "module",
