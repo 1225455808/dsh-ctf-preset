@@ -1,7 +1,9 @@
 {
   "name": "@local/dsh-ctf-preset",
   "version": "1.0.0",
+  "description": "CTF 解题模式 —— DeepSeek Harness 的 Agent 预设（方法论 / 工具纪律 / 状态卡）",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "dsh": {
     "bundle": {

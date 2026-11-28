@@ -118,4 +118,6 @@ dsh-ctf-preset/
 
 ## License
 
-未指定。如需开源协议可自行添加（如 MIT）。
+[MIT](LICENSE) © 2026 [1225455808](https://github.com/1225455808)
+
+可自由使用、修改、分发，保留版权声明即可。
