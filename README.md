@@ -1,31 +1,48 @@
-# CTF 解题模式（DSH Agent Preset）
+# CTF 解题模式（Web）· DSH Agent Preset
 
-给 [DeepSeek Harness](https://github.com/deepseek-ai) 用的一个 **Agent 预设（preset）bundle**：
-把默认的通用助手切换成一个「CTF 队长」人格——固定解题流程、固定工具纪律、强制写状态卡，
-避免模型在靶场里东试一下西试一下地烧时间。
+给 [DeepSeek Harness](https://github.com/deepseek-ai) 用的 **Agent 预设（preset）bundle**：
+把通用助手切换成一个「只打 Web 的 CTF 选手」——先侦察再打点、事实必须带证据、
+同一攻击类三次没进展必须换类、上下文不许被大响应冲爆。
 
 > 只用于**你拥有授权的靶场、题目附件或自建环境**。禁止用于任何未授权的真实目标。
 
-## 它解决什么问题
+## 为什么是这套设计
 
-直接用通用 Agent 打 CTF，最费时间的往往不是难题，而是这些：
+不是拍脑袋写的，三条依据：
 
-- 命令在 Windows / WSL 之间来回横跳，引号转义炸掉，半天调不通一条命令；
-- 下载卡在 20 KB/s 的源上「等等看会不会变快」；
-- 同一个思路失败后换个参数再试十次；
-- 上下文被几万行无上限的日志冲爆；
-- 讲了一堆可能性，但没有一句是**已经验证过**的事实。
+| 依据 | 结论 | 本预设怎么用 |
+| --- | --- | --- |
+| T3MP3ST v1→v4 对照实验 | 塞满攻击配方反而**降低**通过率；模型不是不会，是**太早放弃** | 只给攻击面**分类**，不给 payload 菜谱；把「停机」阈值拉高并强制换类 |
+| EnIGMA（NYU/Princeton） | 工具接口与长输出压缩的收益大于提示词技巧 | 明确工具调用纪律 + 结果位裁剪（6000 字符） |
+| Muteki / Heimdall | 事实要绑定**证据**，方向要记**死路** | 状态卡三栏强制格式，`facts` 必须附命令输出或文件行号 |
 
-这个预设把这些都写成了硬约束（见 `cordis.patch.yml` 里的 persona 前缀），
-核心是三条：**一次只做一个实验**、**每轮写状态卡（facts / tried / next）**、
-**连续三次没有新事实就停机**。
+## 它解决什么
 
-## 前置要求
+| 坑 | 表现 | 对策 |
+| --- | --- | --- |
+| 环境用错 | 在 WSL 里找不到 nuclei / java，命令白报错 | 环境清单写死为**本机实测**结果 |
+| 引号地狱 | PowerShell → cmd → 工具三层转义 | 跨层一律先写 `.ps1`/`.bat`，出现引号报错立刻改脚本 |
+| 上下文冲爆 | 一次 `curl` 把整页 HTML 灌进来 | 大响应先落盘再 `rg`；结果位裁剪阈值 6000 |
+| 幻觉事实 | 「应该存在注入」被当成已确认前提 | `facts` 必须附证据，否则只能记为 observation |
+| 反复换参数 | 同一个思路试十次 | 同攻击类 3 次无进展 → **换类**，不是换参数 |
+| 过早放弃 | 「这题做不出来」 | 连续 6 轮无新增事实才允许停机，并说明卡在哪 |
 
-- 一个可用的 DSH 安装（`dsh` CLI 或桌面端均可）
-- 一个已有的 profile（默认 `desktop`）
-- Linux 侧工具链（可选，但预设里按已装好写的）：WSL2 + Ubuntu，
-  `pwntools / gdb / radare2 / z3 / pycryptodome / gmpy2 / binwalk / tshark / sqlmap / ffuf / hashcat` 等
+## 环境依赖
+
+预设里写死的是作者本机的实测环境，**换机器要改 `persona.prefix` 的【运行环境】段**。
+
+| 组件 | 本预设假设的位置 | 用途 |
+| --- | --- | --- |
+| Web 工具集 | `D:\CTF-Web\bin`（已在 PATH） | sqlmap / ffuf / nuclei / feroxbuster / dirsearch / arjun / dalfox / commix / sstimap / ssrfmap / jwt / phpggc / ysoserial / shiro / jndi / githack / godzilla / hashcat / nmap / rg / jq / php / 7z |
+| nuclei 模板 | `D:\CTF-Web\tools\nuclei-templates` | 指纹与 CVE 扫描 |
+| 自带 Python | `D:\CTF-Web\python\python.exe` | requests / bs4 / Crypto / jwt / z3 / sympy / gmpy2 / pwn |
+| Java 8 | `D:\CTF-Web\java\jdk8` | ysoserial / shiro / jndi / godzilla（系统默认 Java 17 会报错） |
+| 本地复现 | phpstudy：PHP 7.3.4 + MySQL 5.7.26 | 本地验证 payload |
+| 字典 | `D:\CTF-Web\wordlists\{web,sqli,xss,lfi,rce,xxe,passwords}` | 目录 / 参数 / 口令爆破 |
+| 手册 | `D:\CTF-Web\README.md` | 4600+ 行 Web 手册，按章节号查，不许通读 |
+| 备用 | WSL2 Ubuntu 24.04 | 只有 sqlmap / ffuf / gobuster / nmap / whatweb |
+
+没有这套工具集也能用——把【运行环境】段改成你自己的即可，方法论文本与机器无关。
 
 ## 安装
 
@@ -68,20 +85,20 @@ cd C:\Users\<你>\.dsh\profiles\desktop
 pnpm install
 ```
 
-4）重启 DSH。新建会话时在预设选择里应该能看到 **「CTF 解题模式」**。
+4）**完整退出并重启 DSH**（预设注册表在进程启动时建树，只新开会话不够）。
+新开会话时在预设里选「CTF 解题模式（Web）」。
 
-### 换成你自己的路径
+## 方法论
 
-预设的 persona 里写死了一套工作区约定（作者本机的）：
-
-| 约定 | 值 |
+| 阶段 | 要求 |
 | --- | --- |
-| 解题工作区 | `D:\ctf-workspace\<category>\<slug>\` |
-| 临时文件 | `D:\ctf-workspace\tmp\` |
-| Linux 命令 | `wsl -d Ubuntu -- bash -lc "..."` |
-
-换机器只需要改 `cordis.patch.yml` 里 `persona.prefix` 的【运行环境（硬约束）】那一段，
-其余方法论部分与机器无关。
+| RECON（必做） | 指纹 / 暴露面 / 目录文件 / 端口 / WAF，产出 STACK·SURFACE·BUG-HYP·WHY 四项 |
+| 反隧道三定律 | 有反代先疑代理；版本钉死先查 CVE；源码"干净"说明在配置或第三方库 |
+| 验证 | 一次一条假设，先写清「验证什么、预期什么」，失败记死路 |
+| 每轮结束 | 状态卡：`facts`（附证据）/ `tried`（已排除）/ `next`（唯一实验） |
+| 换类规则 | 同一攻击类连续 3 次无进展 → 换攻击类，不许换参数重试 |
+| 停机 | 连续 6 轮无新增事实 → 停机并说明卡点、需要什么信息 |
+| 交付 | 先结论（flag / 利用链）再分步推导；flag 必须用一条命令复现来源 |
 
 ## 目录结构
 
@@ -89,27 +106,18 @@ pnpm install
 dsh-ctf-preset/
 ├── package.json        # bundle 清单，dsh.bundle.patch 指向 patch 文件
 ├── cordis.patch.yml    # 预设本体：一个 insert 的 dsh-agent-preset
+├── CHANGELOG.md
 └── README.md
 ```
 
 `cordis.patch.yml` 做的事：
 
-1. `insert` 一个 `@deepseek-ai/dsh-agent-preset`，`id: ctf`，显示名「CTF 解题模式」；
-2. 里面挂 `persona`（系统提示词，方法论 + 工具纪律 + 各方向清单 + 输出要求）；
-3. 挂一组工具：`time-context / tool-pwsh(win) / tool-bash(linux) / tool-fs / tool-fs-search /
-   tool-jobs / tool-web / tool-ask-user / tool-todo`；
-4. 挂 `compaction` 组（含 `tool-result-pruner`，阈值 8192 字符、头 4096 / 尾 1024），
-   防止长日志把上下文打穿。
-
-## 方法论速览
-
-| 阶段 | 要求 |
-| --- | --- |
-| 动手前 | 一句话写清「这条实验验证什么假设、预期看到什么」 |
-| 每轮结束 | 状态卡：`facts`（附来源）/ `tried`（已排除）/ `next`（唯一下一步） |
-| 失败 2 次 | 不是换参数，是**换策略**（换镜像 / 换工具 / 换思路） |
-| 连续 3 轮无新事实 | 停机，输出状态卡并说明卡在哪 |
-| 报告 | 先结论（flag / 利用链），再分步推导；脚本可直接运行；每题一句考点总结 |
+1. `insert` 一个 `@deepseek-ai/dsh-agent-preset`，`id: ctf`，显示名「CTF 解题模式（Web）」；
+2. 挂 `persona`（系统提示词：环境清单 / 工具纪律 / 侦察流程 / 攻击面分类 / 状态卡 / 输出要求）；
+3. 挂工具：`time-context`、`tool-pwsh`(Win) / `tool-bash`(Linux)、`tool-fs`、`tool-fs-search`、
+   `tool-jobs`、`tool-web`、`tool-ask-user`、`tool-todo`；
+4. 挂 `compaction` 组（`tool-result-pruner` 阈值 6000 / 头 3000 / 尾 1000），
+   防止一次大响应把上下文打穿。
 
 ## 免责声明
 

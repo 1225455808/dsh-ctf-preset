@@ -1,7 +1,7 @@
 {
   "name": "@local/dsh-ctf-preset",
-  "version": "1.0.0",
-  "description": "CTF 解题模式 —— DeepSeek Harness 的 Agent 预设（方法论 / 工具纪律 / 状态卡）",
+  "version": "1.1.0",
+  "description": "CTF 解题模式（Web）—— 只打 Web 的 DeepSeek Harness Agent 预设：先侦察后打点、事实必须带证据、同攻击类三次无进展必须换类",
   "private": true,
   "license": "MIT",
   "type": "module",
