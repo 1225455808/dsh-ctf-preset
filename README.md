@@ -35,7 +35,7 @@ DSH 的 profile 用 `package.json` 里的 `dsh.profile.bundles` 决定加载哪�
 1）克隆到本地任意位置，例如 `D:\dsh-plugins\dsh-ctf-preset`：
 
 ```powershell
-git clone https://github.com/<你的账号>/dsh-ctf-preset.git D:\dsh-plugins\dsh-ctf-preset
+git clone https://github.com/1225455808/dsh-ctf-preset.git D:\dsh-plugins\dsh-ctf-preset
 ```
 
 2）编辑 profile 的 `package.json`（Windows 默认在
