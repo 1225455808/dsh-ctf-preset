@@ -1,0 +1,17 @@
+# 依赖
+node_modules/
+pnpm-lock.yaml
+
+# 环境与密钥（绝不入库）
+.env
+.env.*
+*.key
+*.pem
+credentials.*
+*.local
+
+# 系统垃圾
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
