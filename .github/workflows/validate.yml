@@ -1,0 +1,36 @@
+name: validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装 PyYAML
+        run: pip install pyyaml
+
+      - name: 校验 preset 结构与清单
+        run: python scripts/validate_preset.py
+
+      - name: 检查 JSON 合法性
+        run: python -c "import json;json.load(open('package.json',encoding='utf-8'));print('package.json OK')"
+
+      - name: 敏感信息门禁（简易）
+        run: |
+          set -e
+          if grep -rInE 'sk-[A-Za-z0-9]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_|BEGIN [A-Z ]*PRIVATE KEY' \
+               --include='*.yml' --include='*.md' --include='*.json' --include='*.py' . ; then
+            echo "::error::检测到疑似密钥，请检查后再提交"
+            exit 1
+          fi
+          echo "未发现疑似密钥"

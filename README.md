@@ -10,6 +10,7 @@
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950"></a>
   <img alt="dsh" src="https://img.shields.io/badge/tested%20on%20DSH-0.2.2--rc.5-38bdf8">
   <img alt="lang" src="https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-58a6ff">
+  <a href="https://github.com/1225455808/dsh-ctf-preset/actions/workflows/validate.yml"><img alt="validate" src="https://github.com/1225455808/dsh-ctf-preset/actions/workflows/validate.yml/badge.svg"></a>
 </p>
 
 > 只用于**你拥有授权的靶场、题目附件或自建环境**。禁止用于任何未授权的真实目标。
@@ -88,7 +89,7 @@ next:  用 sqlmap --dump 取 users 表，确认管理员哈希能否复用
 
 1. **所有「硬规则」都是提示词约束，不是机制强制。** 宿主没有计数器、没有拒绝通道。模型可以在上下文压力下违反「三次换类」「六轮停机」，而且**外人无法验证它有没有照做了**。想要机制级约束，得写插件。
 2. **环境是作者机器的快照。** persona 里写死了 11 处绝对路径（`D:\CTF-Web`、`java8`、`phpstudy`、burp 的 8080 等）。换机器必须改【运行环境】整段——patch 的 `config` 是**整体替换**，不能只覆盖其中一行。
-3. **真正撑起它的资产不在这个仓库里。** 4600 行手册、字典、payload 库都在作者本机。没有它们，这套提示词只剩方法论，工具调用会大量撞墙。
+3. **真正撑起它的资产不在这个仓库里。** 4600 行手册、字典、payload 库都在作者本机。没有它们，这套提示词只剩方法论，工具调用会大量撞墙。仓库自带 `reference/web-checklist.md` 是精简替代，但远不如原手册。
 4. **没有任何对照实验。** 仓库里没有一个题号、一次解出率、一组消融。说它比裸模型好，目前只是作者的主观判断，不是数据。
 5. **只在 Windows + DSH `0.2.2-rc.5` 上验证过。** Linux 上 persona 里的 PowerShell 部分不适用（工具行的 `!!js` 判断会切到 bash，但提示词不会自动改写）。
 6. **`browser_*` 工具依赖 profile 里已装 `dsh-browser`**，否则 DOM XSS 那一步直接跳过。
@@ -185,12 +186,20 @@ flowchart TD
 
 ```
 dsh-ctf-preset/
-├── package.json        # bundle 清单，dsh.bundle.patch 指向 patch 文件
-├── cordis.patch.yml    # 预设本体：一个 insert 的 dsh-agent-preset
+├── package.json                # bundle 清单，dsh.bundle.patch 指向 patch 文件
+├── cordis.patch.yml            # 预设本体：一个 insert 的 dsh-agent-preset
 ├── CHANGELOG.md
 ├── assets/
-│   ├── preview.svg     # 封面图（README 顶部）
-│   └── preview.png     # 同款 1280×640，可上传为仓库 Social preview
+│   ├── preview.svg             # 封面（README 顶部）
+│   └── preview.png             # 同款 1280×640，可上传为仓库 Social preview
+├── reference/
+│   └── web-checklist.md        # 可移植的通用清单，不依赖本机资产
+├── scripts/
+│   └── validate_preset.py      # 结构与清单校验（CI 也在跑）
+├── eval/
+│   └── README.md               # 对照实验协议（尚无数据）
+├── .github/workflows/
+│   └── validate.yml            # 每次 push 自动校验
 └── README.md
 ```
 
@@ -204,6 +213,17 @@ dsh-ctf-preset/
    配了配额（同题并发 ≤3、累计 ≤8）和「不派清单」；
 5. 挂 `compaction` 组（`tool-result-pruner` 阈值 6000 / 头 3000 / 尾 1000），
    防止一次大响应把上下文打穿。
+
+## 排障
+
+| 现象 | 原因与处理 |
+| --- | --- |
+| DSH 起不来 | profile 的 `package.json` 写坏了（最常见：把说明文字当注释粘了进去）。用任意 JSON 校验器过一遍 |
+| 预设下拉里没有它 | `dsh.profile.bundles` 里没加包名，或没跑 `pnpm install` |
+| 预设「加载失败」 | 插件名与当前 DSH 版本对不上。`engines.dsh` 只声明范围不做事后校验，升级 DSH 后请对照 `CHANGELOG` 重核对插件名 |
+| 工具全报「找不到命令」 | 这是环境差异不是装错。跑开场第 4 步的探测命令，按实际存在的工具干活 |
+| 改了提示词不生效 | 已存在的会话保留启动时的版本，必须新开会话；改了 bundle 文件还要重启 DSH |
+| 想确认改动没写坏 | `python scripts/validate_preset.py`（需要 PyYAML） |
 
 ## 免责声明
 
