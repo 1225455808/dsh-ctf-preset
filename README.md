@@ -1,10 +1,36 @@
-# CTF 解题模式（Web）· DSH Agent Preset
+<p align="center">
+  <img src="assets/preview.svg" alt="CTF 解题模式（Web）" width="820">
+</p>
 
-给 [DeepSeek Harness](https://github.com/deepseek-ai) 用的 **Agent 预设（preset）bundle**：
-把通用助手切换成一个「只打 Web 的 CTF 选手」——先侦察再打点、事实必须带证据、
-同一攻击类三次没进展必须换类、上下文不许被大响应冲爆。
+<h1 align="center">CTF 解题模式（Web）</h1>
+
+<p align="center">把通用助手，切换成一个只打 Web 的 CTF 选手。</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950"></a>
+  <img alt="dsh" src="https://img.shields.io/badge/DeepSeek%20Harness-%E2%89%A50.2.2-38bdf8">
+  <img alt="lang" src="https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-58a6ff">
+</p>
 
 > 只用于**你拥有授权的靶场、题目附件或自建环境**。禁止用于任何未授权的真实目标。
+
+它做的事很具体：**接题先分诊，再侦察后打点；每条事实必须带证据；同一攻击类三次没进展就换类；
+连续六轮没有新事实才允许停机。** 面向强网杯 / 长城杯这类「整站 / 整环境」的实战化 Web 题。
+
+## 它长什么样
+
+每轮结束它会强制输出一张状态卡，长这样：
+
+```text
+facts: /login 的 username 参数存在报错注入 —— 证据：sqlmap 输出 "back-end DBMS: MySQL >= 5.7"
+       /admin 未鉴权可直接访问，返回 302 到 /login?next=/admin —— 证据：curl -i /admin 的 Location 头
+tried: XSS —— ?q= 反射点被 htmlspecialchars 过滤，响应体里 <script> 显示为实体，排除
+       LFI —— ?file=../../../../etc/passwd 恒返回 404 固定页，排除
+next:  用 sqlmap --dump 取 users 表，确认管理员哈希能否复用
+```
+
+三条硬规则撑起这张卡：**没跑过的不许写进 facts**（只能记 observation）、
+**同攻击类三次无进展必须换类**、**六轮无新增 facts 才停机**。
 
 ## 为什么是这套设计
 
@@ -100,6 +126,27 @@ pnpm install
 4）**完整退出并重启 DSH**（预设注册表在进程启动时建树，只新开会话不够）。
 新开会话时在预设里选「CTF 解题模式（Web）」。
 
+## 解题循环
+
+```mermaid
+flowchart TD
+    A[接题分诊<br/>复述题面 · 判题型 · 建目录] --> B[RECON<br/>指纹 / 暴露面 / 目录 / 端口 / WAF]
+    B --> C[产出四项<br/>STACK · SURFACE · BUG-HYP · WHY]
+    C --> D[挑一条假设验证<br/>先写清预期输出]
+    D --> E{有命令输出支撑?}
+    E -- 有 --> F[写进 facts<br/>附命令与关键输出]
+    E -- 无 --> G[写进 tried<br/>说明为什么排除]
+    F --> H{拿到 flag?}
+    G --> I{同一攻击类<br/>3 次无进展?}
+    I -- 是 --> J[换攻击类]
+    I -- 否 --> D
+    J --> D
+    H -- 否 --> K{连续 6 轮<br/>无新增 facts?}
+    K -- 否 --> D
+    K -- 是 --> L[停机<br/>说明卡点与所需信息]
+    H -- 是 --> M[复现 flag 来源<br/>给利用链与考点总结]
+```
+
 ## 方法论
 
 | 阶段 | 要求 |
@@ -125,6 +172,9 @@ dsh-ctf-preset/
 ├── package.json        # bundle 清单，dsh.bundle.patch 指向 patch 文件
 ├── cordis.patch.yml    # 预设本体：一个 insert 的 dsh-agent-preset
 ├── CHANGELOG.md
+├── assets/
+│   ├── preview.svg     # 封面图（README 顶部）
+│   └── preview.png     # 同款 1280×640，可上传为仓库 Social preview
 └── README.md
 ```
 
@@ -147,3 +197,4 @@ dsh-ctf-preset/
 [MIT](LICENSE) © 2026 [1225455808](https://github.com/1225455808)
 
 可自由使用、修改、分发，保留版权声明即可。
+
