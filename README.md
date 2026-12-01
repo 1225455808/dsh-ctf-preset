@@ -96,10 +96,28 @@ next:  用 sqlmap --dump 取 users 表，确认管理员哈希能否复用
 
 ## 安装
 
-前置：DeepSeek Harness **0.2.2 及以上**（实测于 `0.2.2-rc.5`），一个已有的 profile（默认 `desktop`）。
+前置：DeepSeek Harness **0.2.2 及以上**（实测于 `0.2.2-rc.5`），以及可用的 `dsh` CLI。
 
-DSH 的 profile 用 `package.json` 里的 `dsh.profile.bundles` 决定加载哪些 bundle。
-把这个仓库当成一个**本地 bundle** 链进去即可。
+### 推荐：用 `dsh plugin` 装（官方路径）
+
+`dsh plugin` 会自己完成包安装，并把组合包追加进 profile 的 `dsh.profile.bundles`，不用手改 JSON：
+
+```powershell
+dsh plugin --profile desktop add github:1225455808/dsh-ctf-preset
+```
+
+装完**完整退出并重启 DSH**，新开会话在预设里选「CTF 解题模式（Web）」。
+
+> **profile 名要对**：桌面端用的是 `desktop`。很多示例写 `--profile web`，那是另一个 profile，
+> 装进去桌面端看不到。
+>
+> **不需要授权构建脚本**：从 GitHub 安装拉的是源码，但本包是纯 YAML + JSON，没有 `prepare`/`build`，
+> 所以不会触发 pnpm 的 `allowBuilds` 确认。
+
+> 说明：作者机器上只有桌面端、没有 `dsh` CLI，这条命令**没有在实机验证过**，是照官方文档
+> 《打包与安装插件》写的。失败时用下面的手动方式。
+
+### 备选：手动 link（CLI 不可用时）
 
 1）克隆到本地任意位置，例如 `D:\dsh-plugins\dsh-ctf-preset`：
 
@@ -229,6 +247,12 @@ dsh-ctf-preset/
 
 本项目只包含提示词与 Agent 配置，不含任何攻击载荷、漏洞利用代码或目标信息。
 使用者需自行确保其行为符合当地法律及靶场授权范围。作者不对任何滥用负责。
+
+## 收录声明
+
+本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库，并在该站展示插件信息。
+
+> 这一行是第三方社区市场（dsh-plugin.org）的收录前置条件。如果你不想被收录，删掉本节即可，不影响使用。
 
 ## License
 

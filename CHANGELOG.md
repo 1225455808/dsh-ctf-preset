@@ -1,5 +1,33 @@
 # CHANGELOG
 
+## 1.3.1 — 按官方文档重写安装路径
+
+上网核对了 DeepSeek Harness 官方文档《打包与安装插件》和 dsh-plugin.org 的收录要求，修正两处此前「靠推理写出、没验证」的内容。
+
+**1. 安装方式改成官方 `dsh plugin`。** 原文让用户手改 profile 的 `package.json` 再 `pnpm install`，
+但官方文档明确给出 `dsh plugin --profile <name> add <spec>`，它会自己完成包安装并把组合包追加进
+`dsh.profile.bundles`。改成：
+
+```powershell
+dsh plugin --profile desktop add github:1225455808/dsh-ctf-preset
+```
+
+同时补充两个坑：桌面端 profile 是 `desktop`（很多示例写 `web`，装错地方桌面端看不见）；
+本包是纯 YAML + JSON 无构建步骤，不会触发 pnpm 的 `allowBuilds` 授权。
+手动 link 的方式保留为备选。
+
+> 诚实标注：作者机器上没有 `dsh` CLI，这条命令未实机验证。
+
+**2. 新增收录声明。** dsh-plugin.org 的硬性要求之一是在 README 里写明授权收录的一行文字，
+缺了不会被收录。已加上，并注明「不想被收录删掉即可」。
+
+**3. 确认了两件此前不确定的事：**
+- `engines.dsh` 的语义就是官方文档说的「安装与 profile 启动会拒绝不满足范围的组合包」，
+  本仓库的 `>=0.2.2-rc.1 <0.3.0` 在当前 `0.2.2-rc.5` 上成立（SemVer 预发布版需同一
+  `[major,minor,patch]` 元组内比较，已按 npm semver 规则核对）
+- 组合包（`dsh.bundle.patch`）本身就是官方支持的发布形态，不需要导出 `apply(ctx)` ——
+  那是插件模块的要求，本仓库的 patch 只引用官方包
+
 ## 1.3.0 — 可移植性与工程化
 
 评审里「环境写死」「知识库不在仓库」「零 CI」三条，这版用不依赖私有资产的方式处理。
