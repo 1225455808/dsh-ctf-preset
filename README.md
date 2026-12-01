@@ -34,13 +34,15 @@ next:  用 sqlmap --dump 取 users 表，确认管理员哈希能否复用
 
 ## 为什么是这套设计
 
-不是拍脑袋写的，三条依据：
+它参考了几份公开工作，但**先说清楚哪些是真借鉴、哪些只是我自己拍的**：
 
-| 依据 | 结论 | 本预设怎么用 |
-| --- | --- | --- |
-| T3MP3ST v1→v4 对照实验 | 塞满攻击配方反而**降低**通过率；模型不是不会，是**太早放弃** | 只给攻击面**分类**，不给 payload 菜谱；把「停机」阈值拉高并强制换类 |
-| EnIGMA（NYU/Princeton） | 工具接口与长输出压缩的收益大于提示词技巧 | 明确工具调用纪律 + 结果位裁剪（6000 字符） |
-| Muteki / Heimdall | 事实要绑定**证据**，方向要记**死路** | 状态卡三栏强制格式，`facts` 必须附命令输出或文件行号 |
+| 来源 | 原文实际说了什么 | 本预设做了什么 | 差距 |
+| --- | --- | --- | --- |
+| T3MP3ST v1→v4（作者自测，n=18，单次运行） | 删掉配方且无强制：9/18 → ~0/6；**加回代码级 floor**（第 20 轮前拒绝提交 `FLAG: UNKNOWN`）后回到 10/18 | 只给攻击面分类不给配方；把停机阈值放宽 | **没有实现那个 floor**。它靠 harness 拒绝，我只有一句提示词。所以「别太早放弃」在这里是劝告，不是机制 |
+| EnIGMA（ICML 2025） | 贡献是 Interactive Agent Tools（调试器、远程连接）；摘要里没有「长输出压缩」的对照结论 | 借用了「工具接口比提示词重要」的直觉 | 我们只改了裁剪阈值，没有可对照的证据说明它有用 |
+| Muteki / Heimdall（同类 DSH/独立 agent 项目，非论文） | 用黑板 + 工具级证据门 + 独立进程的 Observer 做事实管理 | 把「事实要带证据」写成状态卡格式 | **只抄了结论，没抄机制**：它们用代码强制，我们用自由文本 |
+
+一句话：**方法论是参考来的，可执行性是我自己补的，数据是我没有的。** 详见下面的「已知限制」。
 
 ## 适用场景
 
@@ -82,6 +84,15 @@ next:  用 sqlmap --dump 取 users 表，确认管理员哈希能否复用
 
 没有这套工具集也能用——把【运行环境】段改成你自己的即可，方法论文本与机器无关。
 
+## 已知限制（决定装不装之前先看这个）
+
+1. **所有「硬规则」都是提示词约束，不是机制强制。** 宿主没有计数器、没有拒绝通道。模型可以在上下文压力下违反「三次换类」「六轮停机」，而且**外人无法验证它有没有照做了**。想要机制级约束，得写插件。
+2. **环境是作者机器的快照。** persona 里写死了 11 处绝对路径（`D:\CTF-Web`、`java8`、`phpstudy`、burp 的 8080 等）。换机器必须改【运行环境】整段——patch 的 `config` 是**整体替换**，不能只覆盖其中一行。
+3. **真正撑起它的资产不在这个仓库里。** 4600 行手册、字典、payload 库都在作者本机。没有它们，这套提示词只剩方法论，工具调用会大量撞墙。
+4. **没有任何对照实验。** 仓库里没有一个题号、一次解出率、一组消融。说它比裸模型好，目前只是作者的主观判断，不是数据。
+5. **只在 Windows + DSH `0.2.2-rc.5` 上验证过。** Linux 上 persona 里的 PowerShell 部分不适用（工具行的 `!!js` 判断会切到 bash，但提示词不会自动改写）。
+6. **`browser_*` 工具依赖 profile 里已装 `dsh-browser`**，否则 DOM XSS 那一步直接跳过。
+
 ## 安装
 
 前置：DeepSeek Harness **0.2.2 及以上**（实测于 `0.2.2-rc.5`），一个已有的 profile（默认 `desktop`）。
@@ -98,12 +109,11 @@ git clone https://github.com/1225455808/dsh-ctf-preset.git D:\dsh-plugins\dsh-ct
 2）编辑 profile 的 `package.json`（Windows 默认在
 `C:\Users\<你>\.dsh\profiles\desktop\package.json`）：
 
-```jsonc
+```json
 {
   "name": "dsh-profile-desktop",
   "private": true,
   "dependencies": {
-    // 加这一行，路径指向上面克隆的位置
     "@local/dsh-ctf-preset": "link:D:/dsh-plugins/dsh-ctf-preset"
   },
   "dsh": {
@@ -111,12 +121,15 @@ git clone https://github.com/1225455808/dsh-ctf-preset.git D:\dsh-plugins\dsh-ct
       "bundles": [
         "@deepseek-ai/dsh-base",
         "@deepseek-ai/dsh-web-app",
-        "@local/dsh-ctf-preset" // 加进 bundle 列表（放在最后）
+        "@local/dsh-ctf-preset"
       ]
     }
   }
 }
 ```
+
+把 `link:` 后面换成你实际克隆到的目录（**反斜杠要写成 `/`**），并把包名加进 `bundles` 数组。
+注意这是**合法 JSON**，`package.json` 里不能有 `//` 注释，否则 DSH 直接起不来。
 
 3）在 profile 目录里安装依赖，让软链生效：
 

@@ -1,9 +1,23 @@
 {
   "name": "@local/dsh-ctf-preset",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "CTF 解题模式（Web）—— 只打 Web 的 DeepSeek Harness Agent 预设：接题分诊 → 侦察建面 → 带证据打点，可选并行子代理做侦察与复核；适配强网杯 / 长城杯整站实战题",
   "private": true,
   "license": "MIT",
+  "keywords": [
+    "dsh",
+    "dsh-preset",
+    "ctf",
+    "web-security",
+    "agent-preset"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/1225455808/dsh-ctf-preset.git"
+  },
+  "engines": {
+    "dsh": ">=0.2.2-rc.1 <0.3.0"
+  },
   "type": "module",
   "dsh": {
     "bundle": {
