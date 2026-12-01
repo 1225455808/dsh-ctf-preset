@@ -28,8 +28,10 @@ jobs:
       - name: 敏感信息门禁（简易）
         run: |
           set -e
-          if grep -rInE 'sk-[A-Za-z0-9]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_|BEGIN [A-Z ]*PRIVATE KEY' \
-               --include='*.yml' --include='*.md' --include='*.json' --include='*.py' . ; then
+          # 注意：排除本文件，否则这行 grep 里的模式串会匹配到自己
+          if grep -rInE 'sk-[A-Za-z0-9]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|BEGIN [A-Z ]*PRIVATE KEY' \
+               --include='*.yml' --include='*.md' --include='*.json' --include='*.py' \
+               --exclude='validate.yml' --exclude-dir='.git' . ; then
             echo "::error::检测到疑似密钥，请检查后再提交"
             exit 1
           fi
