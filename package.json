@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-ctf-preset",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "CTF 解题模式（Web）—— 只打 Web 的 DeepSeek Harness Agent 预设：接题分诊 → 侦察建面 → 带证据打点；自带可移植清单与结构校验，可选并行子代理做侦察与复核",
   "private": true,
   "license": "MIT",
