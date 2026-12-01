@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950"></a>
-  <img alt="dsh" src="https://img.shields.io/badge/DeepSeek%20Harness-%E2%89%A50.2.2-38bdf8">
+  <img alt="dsh" src="https://img.shields.io/badge/tested%20on%20DSH-0.2.2--rc.5-38bdf8">
   <img alt="lang" src="https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-58a6ff">
 </p>
 
@@ -83,6 +83,8 @@ next:  用 sqlmap --dump 取 users 表，确认管理员哈希能否复用
 没有这套工具集也能用——把【运行环境】段改成你自己的即可，方法论文本与机器无关。
 
 ## 安装
+
+前置：DeepSeek Harness **0.2.2 及以上**（实测于 `0.2.2-rc.5`），一个已有的 profile（默认 `desktop`）。
 
 DSH 的 profile 用 `package.json` 里的 `dsh.profile.bundles` 决定加载哪些 bundle。
 把这个仓库当成一个**本地 bundle** 链进去即可。
