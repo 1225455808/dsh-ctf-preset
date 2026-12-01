@@ -1,5 +1,32 @@
 # CHANGELOG
 
+## 1.5.0 — 综合 Heimdall 等开源项目的提示词
+
+去读了几个同类项目的**实际提示词**（不是 README），把其中明显更强的机制吸收进来。
+主要来源是 [Heimdall](https://github.com/QiantangCredit/heimdall-agent)——腾讯云 TSecBench 第二名，
+而且中文提示词全开源（`resources/prompts/{solver,observer,summarizer}/zh/`）。
+
+**1. 状态卡加 `lock` 栏。** 原卡只有 facts / tried / next，全是「已发生的事」，没有「我的判断」。
+Heimdall 的 `<heimdall-map>` 把 `LOCK`（这题在考什么 / 难在哪 / flag 大概率在哪）当一等公民。
+加了 `lock:` 之后，模型被迫每轮回答「这题到底在考什么」，而不是闷头试参数。
+
+**2. 矛盾自检。** 来自 Heimdall 的 `TENSION` 字段：如果同时持有两个不能同时成立的判断，
+先证伪一个，别带着矛盾往下打。另加一条「lock 连续 3 轮没更新就回去重读题面」。
+
+**3. 交接简报代替硬撑。** 原来是「六轮无进展就停机」，现在改成先写 `handoff.md`
+（LOCK / CONFIRMED / ANGLES 三段）存进工作区，再说明卡点。换会话能接着打，不用从头再来。
+并在硬规则里补一句 Heimdall 的原话精神：**复盘失败探测不算进展**。
+
+**4. 爆破节流。** 抄了 Heimdall `<dict>` 的纪律：并发 4 起步、被 deny 后间隔 0.3–0.5 秒、
+超时或连不上整面停 10 秒、不要拿几十 MB 字典硬砸。
+
+**5. 提交纪律。** 提交被拒只作废那一个字符串，不换格式反复试，守在原出口继续打；
+整表候选不许直接往平台灌。
+
+**6. 开场第一句改成「先想清楚这道题真正在考什么，再动手拿 flag」**——Heimdall protocol 的开篇原话。
+
+顺带确认了一件事：Heimdall 的 `<work>` 里也写着「不允许网络搜索解题 wp」，和我们的红线一致。
+
 ## 1.4.0 — 环境段收拢成 5 行
 
 **问题**：persona 里散着 11 处绝对路径（工具集、Python、Java 8、手册、工作区、burp…），

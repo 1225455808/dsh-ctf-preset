@@ -23,6 +23,7 @@
 每轮结束它会强制输出一张状态卡，长这样：
 
 ```text
+lock:  这题在考「反代路径归一化 + 鉴权缺失」的组合；flag 大概率在 admin 后台的导出接口里
 facts: /login 的 username 参数存在报错注入 —— 证据：sqlmap 输出 "back-end DBMS: MySQL >= 5.7"
        /admin 未鉴权可直接访问，返回 302 到 /login?next=/admin —— 证据：curl -i /admin 的 Location 头
 tried: XSS —— ?q= 反射点被 htmlspecialchars 过滤，响应体里 <script> 显示为实体，排除
@@ -30,8 +31,12 @@ tried: XSS —— ?q= 反射点被 htmlspecialchars 过滤，响应体里 <scrip
 next:  用 sqlmap --dump 取 users 表，确认管理员哈希能否复用
 ```
 
-三条硬规则撑起这张卡：**没跑过的不许写进 facts**（只能记 observation）、
-**同攻击类三次无进展必须换类**、**六轮无新增 facts 才停机**。
+四条规则撑起这张卡：**没跑过的不许写进 facts**（只能记 observation）、
+**`lock` 超过三轮没更新就说明还没想清楚考点**、**同攻击类三次无进展必须换类**、
+**六轮无新增 facts 则写交接简报 handoff.md 而不是硬撑**。
+
+`lock` 这一栏是跟 [Heimdall](https://github.com/QiantangCredit/heimdall-agent) 学的——它把
+「这题在考什么 / 卡在哪 / flag 大概率在哪」当成一等公民，比只有 facts 更能防止闷头试参数。
 
 ## 为什么是这套设计
 
@@ -41,9 +46,21 @@ next:  用 sqlmap --dump 取 users 表，确认管理员哈希能否复用
 | --- | --- | --- | --- |
 | T3MP3ST v1→v4（作者自测，n=18，单次运行） | 删掉配方且无强制：9/18 → ~0/6；**加回代码级 floor**（第 20 轮前拒绝提交 `FLAG: UNKNOWN`）后回到 10/18 | 只给攻击面分类不给配方；把停机阈值放宽 | **没有实现那个 floor**。它靠 harness 拒绝，我只有一句提示词。所以「别太早放弃」在这里是劝告，不是机制 |
 | EnIGMA（ICML 2025） | 贡献是 Interactive Agent Tools（调试器、远程连接）；摘要里没有「长输出压缩」的对照结论 | 借用了「工具接口比提示词重要」的直觉 | 我们只改了裁剪阈值，没有可对照的证据说明它有用 |
-| Muteki / Heimdall（同类 DSH/独立 agent 项目，非论文） | 用黑板 + 工具级证据门 + 独立进程的 Observer 做事实管理 | 把「事实要带证据」写成状态卡格式 | **只抄了结论，没抄机制**：它们用代码强制，我们用自由文本 |
+| Muteki / Heimdall（同类 DSH/独立 agent 项目，非论文） | Muteki 用黑板 + 工具级证据门；Heimdall 用 Observer 把探索收成 CONFIRMED / LOCK / ANGLES / TENSION 的短图，回灌下一轮（**其提示词全部开源**） | 吸收 `lock` 判断栏、矛盾自检、交接简报，以及爆破节流（并发 4、deny 后 0.3–0.5 秒、超时整面停 10 秒） | 机制仍是提示词：它们有代码强制与独立进程，我们没有 |
 
 一句话：**方法论是参考来的，可执行性是我自己补的，数据是我没有的。** 详见下面的「已知限制」。
+
+### 具体借了谁什么
+
+| 借的 | 出自 | 落地形态 |
+| --- | --- | --- |
+| 「先想清楚这题在考什么」放第一句 | Heimdall solver protocol | 角色与边界第一行 |
+| `LOCK` 判断栏 | Heimdall 的 `<heimdall-map>` | 状态卡第一栏 `lock:` |
+| 矛盾自检（两句不能同时成立） | Heimdall 的 `TENSION` | 「两条自检」第一条 |
+| 交接简报而非硬撑 | Heimdall 的 brief-summarizer | 六轮无进展写 `handoff.md` |
+| 爆破节流 | Heimdall 的 `<dict>` 纪律 | 工具纪律第 8 条 |
+| 「事实必须带证据」 | Muteki 的证据门 | 状态卡 `facts` 栏 |
+| 攻击面分类而非配方 | T3MP3ST v4 | 攻击面分类节 |
 
 ## 适用场景
 
@@ -227,9 +244,9 @@ flowchart TD
 | 附件型题目 | 解包 → 判框架 → 静态审计（sink→source）→ 需要动态时本地起服务打 127.0.0.1 |
 | 反隧道三定律 | 有反代先疑代理；版本钉死先查 CVE；源码"干净"说明在配置或第三方库 |
 | 验证 | 一次一条假设，先写清「验证什么、预期什么」，失败记死路 |
-| 每轮结束 | 状态卡：`facts`（附证据）/ `tried`（已排除）/ `next`（唯一实验） |
+| 每轮结束 | 状态卡：`lock`（考点判断）/ `facts`（附证据）/ `tried`（已排除）/ `next`（唯一实验） |
 | 换类规则 | 同一攻击类连续 3 次无进展 → 换攻击类，不许换参数重试 |
-| 停机 | 连续 6 轮无新增事实 → 停机并说明卡点、需要什么信息 |
+| 卡住时 | 连续 6 轮无新增事实 → 写交接简报 `handoff.md`（LOCK / CONFIRMED / ANGLES）再说明卡点 |
 | 多题 | 每题独立目录与状态卡，绝不混用；方向多于三条用 `todo_write` 外置假设 |
 | 子代理 | 只在**真能并行**时派：并行侦察、互斥假设、只读复核；链式利用与共享会话不派 |
 | 交付 | 先结论（flag / 利用链）再分步推导；flag 必须用一条命令复现来源 |
