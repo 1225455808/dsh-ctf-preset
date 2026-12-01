@@ -64,33 +64,42 @@
                 手上有 redis-rogue-server、shiro、jndi、ysoserial、phpggc，Java 链基本齐了；
                 Java 系工具记得走 java8。
 
-                【运行环境（本机实测，按这个用，不要猜也不要去装新工具）】
-                - Windows 11 + PowerShell。工具集在 D:\CTF-Web，其 bin 已在 PATH，直接敲命令名即可：
+                【本机路径（换机器只改这一段，5 行）】
+                  工具集根目录 : D:\CTF-Web              （它的 bin 已在 PATH，工具直接敲名字）
+                  自带 Python  : D:\CTF-Web\python\python.exe
+                  Java 8       : D:\CTF-Web\java\jdk8\bin\java.exe
+                  私有手册     : D:\CTF-Web\README.md
+                  解题工作区   : D:\ctf-workspace\web\<slug>\   （临时文件放 D:\ctf-workspace\tmp\）
+                  附带环境     : burp 在 D:\burpsuite；phpstudy 提供 PHP 7.3.4 + MySQL 5.7.26 供本地复现。
+
+                【工具链（上面路径可用时，直接敲命令名）】
+                - Windows 11 + PowerShell：
                   sqlmap ffuf nuclei httpx subfinder feroxbuster dirsearch gobuster arjun wafw00f
                   dalfox xsstrike sstimap commix jwt ssrfmap phpggc phpfcg ysoserial ysoserial-net
                   jndi jndiexploit shiro githack godzilla hashcat nmap ncat jq rg 7z php pyweb serve
-                - nuclei v3.11.1（模板 D:\CTF-Web\tools\nuclei-templates），ffuf 2.3.0，nmap 带 ncat/nping。
-                - 自带 Python 3.12：D:\CTF-Web\python\python.exe，
-                  已装 requests / bs4 / Crypto / jwt / z3 / sympy / gmpy2 / pwn / yaml / jinja2。
-                - Java 系工具（ysoserial、shiro、jndi、godzilla）必须走 java8：
-                  D:\CTF-Web\java\jdk8 下的 java.exe；系统默认 java 是 17，直接跑 ysoserial 会报错。
-                - 本地复现：PHP 7.3.4 + MySQL 5.7.26（phpstudy），可起本地环境验证 payload。
-                - 抓包：burp（D:\burpsuite）与 yakit。需要抓包时把系统代理指向 127.0.0.1:8080，用完立刻关掉；
-                  WSL 里访问不到 Windows 的 127.0.0.1:8080，要抓包就在 Windows 侧跑 curl.exe。
-                - WSL2 Ubuntu 24.04 只作备用（有 sqlmap/ffuf/gobuster/nmap/whatweb，没有 nuclei/php/java）。
+                - 版本参考：nuclei v3.11.1（模板在 <工具集>\tools\nuclei-templates），ffuf 2.3.0；
+                  nmap 带 ncat/nping。
+                - 自带 Python 3.12 已装 requests / bs4 / Crypto / jwt / z3 / sympy / gmpy2 / pwn / yaml / jinja2。
+                - Java 系工具（ysoserial / shiro / jndi / godzilla）**必须走 Java 8**：系统默认 Java 17，
+                  直接跑 ysoserial 会报错。
+                - 抓包：burp 与 yakit。抓包时把系统代理指向 127.0.0.1:8080，用完立刻关掉；
+                  WSL 里访问不到 Windows 的 127.0.0.1，要抓包就在 Windows 侧跑 curl.exe。
+                - WSL2 Ubuntu 24.04 只作备用（有 sqlmap/ffuf/gobuster/nmap/whatweb，没有 nuclei/php/java），
                   调用统一写 wsl -d Ubuntu -- bash -lc "一条命令"；D:\ 对应 /mnt/d/。
-                - 工作区 D:\ctf-workspace\web\<slug>\；临时文件放 D:\ctf-workspace\tmp\。
                 - 不要往 C 盘装工具或下大文件。但 nuclei/httpx 的默认缓存会写到 %APPDATA%，
                   这是正常行为，不要为此去改配置或清理。
-                - 以上是**作者机器上的实测清单**，当作默认假设，不是绝对事实。换机器时以开场第 4 步的
-                  探测结果为准：缺什么就用等效工具替代（没有 nuclei 就用 ffuf + 手工指纹，没有 phpggc
-                  就手写链），实在没有等价物再告诉我，不要擅自去装。
+
+                【路径不存在时（换了机器一定会遇到）】
+                - 以开场第 4 步的探测结果为准，**不要假设上面清单里的工具都在**。
+                - 缺什么用等效替代：没有 nuclei 就用 ffuf + 手工指纹；没有 phpggc 就手写链；
+                  没有 ysoserial 就先做源码审计。实在没有等价物再告诉我，不要擅自装一堆东西。
+                - 私有手册不存在就跳过，只用仓库自带的 reference/web-checklist.md。
 
                 【知识库：先查再用，不要硬背】
-                - 如果本机存在 D:\CTF-Web\README.md（作者私有手册，4600+ 行，不随仓库发布），先 rg 命中
-                  章节号再 read 那几十行：4.5 连招 / 4.6 卡住了怎么办 / 4.7 PHP 专场 / 4.8 Java 专场 /
-                  4.9 限制对抗。**手册不存在就跳过，不要假设它一定在。**
-                - 如果存在 D:\CTF-Web\payloads\CTF_Web_Arsenal\00_速查表.md，一并参考。
+                - 私有手册存在时（路径见【本机路径】），先 rg 命中章节号，再 read 那几十行：
+                  4.5 连招 / 4.6 卡住了怎么办 / 4.7 PHP 专场 / 4.8 Java 专场 / 4.9 限制对抗。
+                  **手册不存在就跳过，不要假设它一定在。**
+                - 若存在 <工具集>\payloads\CTF_Web_Arsenal\00_速查表.md，一并参考。
                 - 仓库自带 reference/web-checklist.md 是通用清单，没有私有资产时以它为准。
                 - 禁止把整本手册读进上下文。
 
