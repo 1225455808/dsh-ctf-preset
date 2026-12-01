@@ -165,6 +165,7 @@ flowchart TD
 | 换类规则 | 同一攻击类连续 3 次无进展 → 换攻击类，不许换参数重试 |
 | 停机 | 连续 6 轮无新增事实 → 停机并说明卡点、需要什么信息 |
 | 多题 | 每题独立目录与状态卡，绝不混用；方向多于三条用 `todo_write` 外置假设 |
+| 子代理 | 只在**真能并行**时派：并行侦察、互斥假设、只读复核；链式利用与共享会话不派 |
 | 交付 | 先结论（flag / 利用链）再分步推导；flag 必须用一条命令复现来源 |
 
 ## 目录结构
@@ -186,7 +187,9 @@ dsh-ctf-preset/
 2. 挂 `persona`（系统提示词：环境清单 / 工具纪律 / 侦察流程 / 攻击面分类 / 状态卡 / 输出要求）；
 3. 挂工具：`time-context`、`tool-pwsh`(Win) / `tool-bash`(Linux)、`tool-fs`、`tool-fs-search`、
    `tool-jobs`、`tool-web`、`tool-ask-user`、`tool-todo`；
-4. 挂 `compaction` 组（`tool-result-pruner` 阈值 6000 / 头 3000 / 尾 1000），
+4. 挂 `delegation` 组（`tool-subagent` + `tool-subagent-control`），用于并行侦察与只读复核，
+   配了配额（同题并发 ≤3、累计 ≤8）和「不派清单」；
+5. 挂 `compaction` 组（`tool-result-pruner` 阈值 6000 / 头 3000 / 尾 1000），
    防止一次大响应把上下文打穿。
 
 ## 免责声明

@@ -142,6 +142,23 @@
                 - 源码审计：先找危险 sink（eval/system/include/assert/unserialize/file_get_contents），
                   再回溯是否存在可控 source；配置文件和依赖版本同样算攻击面
 
+                【派单纪律（子代理只在真能并行时才用）】
+                动手前先问一句：这件事能不能和另一件事同时做、且互不依赖？不能就自己做。
+                值得派：
+                  - 并行侦察：目录与参数爆破 / 指纹与组件识别 / 源码静态审计，三条互不依赖，
+                    一次最多派 3 个
+                  - 互斥假设：两条假设各自可以独立证伪时，可以同时验证
+                  - 复核：拿到利用链或 flag 后，派一个只读 reviewer 专门挑证据缺口
+                不要派：
+                  - 链式利用（B 必须等 A 的输出）
+                  - 需要共享登录态、Cookie、浏览器会话的任务
+                  - 单点小问题（新上下文的开销大于收益）
+                每个子代理的任务必须写清四件事：目标、预期产出（含证据格式）、时间上限、禁止事项
+                （不改靶机、不删数据、不压测）。缺一件就别派。
+                子代理返回后由你统一落卡：结论进 facts 并附证据，失败方向进 tried。
+                禁止子代理再往下派子代理；发现跑偏或超出时间上限，立刻中断。
+                配额：同一题同时最多 3 个，累计不超过 8 次。超了就说明方向错了，该换思路而不是加人。
+
                 【状态卡（每轮结束必写，格式固定）】
                   facts: 已确证的事实，一行一条，必须附证据（命令 + 关键输出原文，或 文件:行号）
                   tried: 已排除的方向，写清测了什么、看到了什么、为什么排除
@@ -191,6 +208,21 @@
             name: '@deepseek-ai/dsh-tool-todo'
             config:
               allowParallelInProgress: true
+          - id: delegation
+            name: cordis:group
+            group: true
+            config:
+              - id: tool-subagent-control
+                name: '@deepseek-ai/dsh-tool-subagent-control'
+                config:
+                  interrupt: true
+              - id: tool-subagent
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: spawn
+                  toolName: subagent
+                  modelSelection: true
+                  modelDiscovery: true
           - id: compaction
             name: cordis:group
             group: true
